@@ -27,6 +27,7 @@ export type Database = {
           scopes: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token_ciphertext: string
           created_at?: string
@@ -61,6 +62,7 @@ export type Database = {
           user_id: string
           verifier_ciphertext: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string
           redirect_uri: string
@@ -86,6 +88,7 @@ export type Database = {
           source: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -112,6 +115,7 @@ export type Database = {
           id: string
           voice_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -136,6 +140,7 @@ export type Database = {
           user_id: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
@@ -161,6 +166,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -189,6 +195,7 @@ export type Database = {
           tokens: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
