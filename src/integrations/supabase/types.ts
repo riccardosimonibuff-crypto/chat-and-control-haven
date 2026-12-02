@@ -157,6 +157,81 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_links: {
+        Row: {
+          chat_id: string | null
+          connected_at: string | null
+          created_at: string
+          pairing_expires_at: string | null
+          pairing_hash: string | null
+          session_ciphertext: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id?: string | null
+          connected_at?: string | null
+          created_at?: string
+          pairing_expires_at?: string | null
+          pairing_hash?: string | null
+          session_ciphertext: string
+          user_id: string
+        }
+        Update: {
+          chat_id?: string | null
+          connected_at?: string | null
+          created_at?: string
+          pairing_expires_at?: string | null
+          pairing_hash?: string | null
+          session_ciphertext?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_updates: {
+        Row: {
+          chat_id: string
+          created_at: string
+          reply: string | null
+          status: string
+          update_id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: string
+          created_at?: string
+          reply?: string | null
+          status?: string
+          update_id: number
+          user_id: string
+        }
+        Update: {
+          chat_id?: string
+          created_at?: string
+          reply?: string | null
+          status?: string
+          update_id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_updates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vega_notes: {
         Row: {
           content: string

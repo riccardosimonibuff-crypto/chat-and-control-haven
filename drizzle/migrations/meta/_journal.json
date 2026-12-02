@@ -29,6 +29,20 @@
       "when": 1794171238234,
       "tag": "0003_notes_and_telemetry",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796196056354,
+      "tag": "0004_telegram_private_bridge",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796196185039,
+      "tag": "0005_allow_telegram_chat_source",
+      "breakpoints": true
     }
   ]
 }

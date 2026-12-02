@@ -16,6 +16,7 @@ import { Route as ProduttivitaRouteImport } from './routes/produttivita'
 import { Route as ReteRouteImport } from './routes/rete'
 import { Route as SistemaRouteImport } from './routes/sistema'
 import { Route as ApiPublicGoogleReturnRouteImport } from './routes/api/public/google/return'
+import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,12 @@ const ApiPublicGoogleReturnRoute = ApiPublicGoogleReturnRouteImport.update({
   path: '/api/public/google/return',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTelegramWebhookRoute =
+  ApiPublicTelegramWebhookRouteImport.update({
+    id: '/api/public/telegram/webhook',
+    path: '/api/public/telegram/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/rete': typeof ReteRoute
   '/sistema': typeof SistemaRoute
   '/api/public/google/return': typeof ApiPublicGoogleReturnRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +78,7 @@ export interface FileRoutesByTo {
   '/rete': typeof ReteRoute
   '/sistema': typeof SistemaRoute
   '/api/public/google/return': typeof ApiPublicGoogleReturnRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +89,7 @@ export interface FileRoutesById {
   '/rete': typeof ReteRoute
   '/sistema': typeof SistemaRoute
   '/api/public/google/return': typeof ApiPublicGoogleReturnRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +101,7 @@ export interface FileRouteTypes {
     | '/rete'
     | '/sistema'
     | '/api/public/google/return'
+    | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +111,7 @@ export interface FileRouteTypes {
     | '/rete'
     | '/sistema'
     | '/api/public/google/return'
+    | '/api/public/telegram/webhook'
   id:
     | '__root__'
     | '/'
@@ -109,6 +121,7 @@ export interface FileRouteTypes {
     | '/rete'
     | '/sistema'
     | '/api/public/google/return'
+    | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +132,7 @@ export interface RootRouteChildren {
   ReteRoute: typeof ReteRoute
   SistemaRoute: typeof SistemaRoute
   ApiPublicGoogleReturnRoute: typeof ApiPublicGoogleReturnRoute
+  ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGoogleReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telegram/webhook': {
+      id: '/api/public/telegram/webhook'
+      path: '/api/public/telegram/webhook'
+      fullPath: '/api/public/telegram/webhook'
+      preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +204,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReteRoute: ReteRoute,
   SistemaRoute: SistemaRoute,
   ApiPublicGoogleReturnRoute: ApiPublicGoogleReturnRoute,
+  ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

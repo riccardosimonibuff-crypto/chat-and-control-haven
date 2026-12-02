@@ -14,3 +14,7 @@
 - Native voice recognition must fail closed unless Italian on-device processing is supported; typed and wakeword commands share one persistence/send path, and recognition pauses during speech playback.
 - Shared voice preference lives in the root provider and user profile; keep speech browser APIs inside effects or user actions.
 - Gemini self-modification stores per-user rules in system_configurations via the user's RLS client; never use the admin client for it (keeps rules user-scoped).
+
+- Share Gemini logic in a server-only engine; web and Telegram wrappers must supply a verified user RLS client so tools and configuration keep the same access boundary.
+- Telegram requires a verified webhook secret, the configured private sender/chat, and an expiring one-time pairing; encrypt delegated user sessions server-side and never infer their owner from existing Google accounts.
+- Persist Telegram update IDs before running tools and checkpoint replies before delivery; never replay ambiguous tool execution on webhook retries.

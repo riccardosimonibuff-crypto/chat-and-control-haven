@@ -44,12 +44,18 @@ function ChatPage() {
   const voice = useWakeListener((cmd) => { void submit(cmd, "voice"); }, speaking || thinking);
 
   useEffect(() => {
-    supabase.from("messages").select("*").order("created_at").then(({ data, error }) => {
+    let active = true;
+    async function refreshHistory() {
+      if (busyRef.current) return;
+      const { data, error } = await supabase.from("messages").select("*").order("created_at");
+      if (!active || busyRef.current) return;
       if (error) setError(error.message);
       else setMessages((data ?? []) as Msg[]);
       setLoading(false);
-      inputRef.current?.focus();
-    });
+    }
+    void refreshHistory();
+    window.addEventListener("focus", refreshHistory);
+    return () => { active = false; window.removeEventListener("focus", refreshHistory); };
   }, []);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, thinking]);
