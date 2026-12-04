@@ -18,3 +18,4 @@
 - Share Gemini logic in a server-only engine; web and Telegram wrappers must supply a verified user RLS client so tools and configuration keep the same access boundary.
 - Telegram requires a verified webhook secret, the configured private sender/chat, and an expiring one-time pairing; encrypt delegated user sessions server-side and never infer their owner from existing Google accounts.
 - Persist Telegram update IDs before running tools and checkpoint replies before delivery; never replay ambiguous tool execution on webhook retries.
+- Spotify uses per-user persisted one-time PKCE state and server-only encrypted tokens; verified web/Telegram contexts share the same music tools, with validated commands and no automatic playback retries to avoid duplicate actions.

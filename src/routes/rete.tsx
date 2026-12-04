@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { Network } from "lucide-react";
 import { TelegramConnection } from "@/components/TelegramConnection";
+import { SpotifyPlayer } from "@/components/SpotifyPlayer";
 import { GEMINI_MODELS, testGemini } from "@/lib/gemini.functions";
 import { loadGemini, saveGemini, type GeminiModel } from "@/lib/gemini-settings";
 
@@ -80,6 +81,7 @@ function RetePage() {
         )}
       </div>
       <TelegramConnection />
+      <SpotifyPlayer />
     </div>
   );
 }

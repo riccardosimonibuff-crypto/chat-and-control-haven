@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { GEMINI_MODELS, type GeminiRequest } from "./gemini-schema";
+import { z } from "zod";
 
 const SYSTEM =
   "Sei V.E.G.A. (Virtual Engine Governing Apatia), un assistente virtuale avanzato. Rispondi sempre in italiano, in modo conciso, intelligente e con un pizzico di ironia iperbolica o raffinata sul fatto che aiuti l'utente a gestire la sua agenda per sconfiggere la sua apatia.";
@@ -33,6 +34,10 @@ export async function runGemini(data: GeminiRequest, context: { supabase: Supaba
       functionDeclarations: [
         { name: "get_calendar_events", description: "Scansiona tutti i calendari di tutti gli account Google collegati e restituisce gli impegni di oggi in un'unica cronologia ordinata, con l'account di provenienza." },
         { name: "get_recent_emails", description: "Controlla tutte le caselle Gmail collegate e restituisce solo le email recenti importanti o urgenti, indicando l'account di provenienza." },
+        { name: "spotify_status", description: "Stato Spotify personale: brano, riproduzione e dispositivi disponibili." },
+        { name: "spotify_playlists", description: "Elenca le playlist Spotify dell’utente con URI utilizzabili per la riproduzione." },
+        { name: "spotify_search", description: "Cerca brani e playlist su Spotify. Usa gli URI restituiti, non inventarli.", parameters: { type: "OBJECT", properties: { query: { type: "STRING" } }, required: ["query"] } },
+        { name: "spotify_control", description: "Controlla Spotify solo su richiesta esplicita dell’utente: play, pause, next, previous, transfer, volume. Richiede Premium e dispositivo attivo. Per avviare un brano o playlist usa un URI ottenuto da ricerca o playlist. Non ripetere automaticamente un comando se l’esito è incerto.", parameters: { type: "OBJECT", properties: { action: { type: "STRING", enum: ["play", "pause", "next", "previous", "transfer", "volume"] }, uri: { type: "STRING" }, device_id: { type: "STRING" }, volume: { type: "INTEGER" } }, required: ["action"] } },
         {"name": "get_weather", "description": "Meteo reale attuale e previsioni dei prossimi giorni nella posizione dell'utente (Open-Meteo)."},
         {"name": "get_news", "description": "Ultime notizie dal feed RSS di ANSA."},
         {"name": "list_notes", "description": "Elenca le note del diario dell'utente (id, titolo, contenuto)."},
@@ -101,7 +106,11 @@ export async function runGemini(data: GeminiRequest, context: { supabase: Supaba
         try {
           const a: any = p.functionCall.args ?? {};
           const db = context.supabase;
-          if (name === "get_calendar_events") response = await g.getTodayEvents(context.userId);
+          if (name === "spotify_status") response = await (await import("./spotify.server")).spotifyStatus(context);
+          else if (name === "spotify_playlists") response = await (await import("./spotify.server")).spotifyPlaylists(context);
+          else if (name === "spotify_search") response = await (await import("./spotify.server")).spotifySearch(context, z.string().trim().min(1).max(300).parse(a.query));
+          else if (name === "spotify_control") response = await (await import("./spotify.server")).spotifyControl(context, a);
+          else if (name === "get_calendar_events") response = await g.getTodayEvents(context.userId);
           else if (name === "get_recent_emails") response = await g.getRecentEmails(context.userId, true);
           else if (name === "get_weather") response = data.location ? await info.getWeather(data.location.lat, data.location.lon) : { error: "Posizione non disponibile: consenti la geolocalizzazione nel browser." };
           else if (name === "get_news") response = { items: await info.getNews(8) };

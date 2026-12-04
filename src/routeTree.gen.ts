@@ -16,6 +16,7 @@ import { Route as ProduttivitaRouteImport } from './routes/produttivita'
 import { Route as ReteRouteImport } from './routes/rete'
 import { Route as SistemaRouteImport } from './routes/sistema'
 import { Route as ApiPublicGoogleReturnRouteImport } from './routes/api/public/google/return'
+import { Route as ApiPublicSpotifyReturnRouteImport } from './routes/api/public/spotify/return'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const ApiPublicGoogleReturnRoute = ApiPublicGoogleReturnRouteImport.update({
   path: '/api/public/google/return',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSpotifyReturnRoute = ApiPublicSpotifyReturnRouteImport.update({
+  id: '/api/public/spotify/return',
+  path: '/api/public/spotify/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/rete': typeof ReteRoute
   '/sistema': typeof SistemaRoute
   '/api/public/google/return': typeof ApiPublicGoogleReturnRoute
+  '/api/public/spotify/return': typeof ApiPublicSpotifyReturnRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/rete': typeof ReteRoute
   '/sistema': typeof SistemaRoute
   '/api/public/google/return': typeof ApiPublicGoogleReturnRoute
+  '/api/public/spotify/return': typeof ApiPublicSpotifyReturnRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/rete': typeof ReteRoute
   '/sistema': typeof SistemaRoute
   '/api/public/google/return': typeof ApiPublicGoogleReturnRoute
+  '/api/public/spotify/return': typeof ApiPublicSpotifyReturnRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/rete'
     | '/sistema'
     | '/api/public/google/return'
+    | '/api/public/spotify/return'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/rete'
     | '/sistema'
     | '/api/public/google/return'
+    | '/api/public/spotify/return'
     | '/api/public/telegram/webhook'
   id:
     | '__root__'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/rete'
     | '/sistema'
     | '/api/public/google/return'
+    | '/api/public/spotify/return'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   ReteRoute: typeof ReteRoute
   SistemaRoute: typeof SistemaRoute
   ApiPublicGoogleReturnRoute: typeof ApiPublicGoogleReturnRoute
+  ApiPublicSpotifyReturnRoute: typeof ApiPublicSpotifyReturnRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
@@ -186,6 +199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGoogleReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/spotify/return': {
+      id: '/api/public/spotify/return'
+      path: '/api/public/spotify/return'
+      fullPath: '/api/public/spotify/return'
+      preLoaderRoute: typeof ApiPublicSpotifyReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReteRoute: ReteRoute,
   SistemaRoute: SistemaRoute,
   ApiPublicGoogleReturnRoute: ApiPublicGoogleReturnRoute,
+  ApiPublicSpotifyReturnRoute: ApiPublicSpotifyReturnRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport

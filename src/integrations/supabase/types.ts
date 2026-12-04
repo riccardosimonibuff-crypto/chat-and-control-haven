@@ -132,6 +132,68 @@ export type Database = {
         }
         Relationships: []
       }
+      spotify_accounts: {
+        Row: {
+          access_token_ciphertext: string
+          display_name: string
+          expires_at: string
+          product: string
+          reconnect_required: boolean
+          refresh_token_ciphertext: string
+          spotify_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_ciphertext: string
+          display_name: string
+          expires_at: string
+          product?: string
+          reconnect_required?: boolean
+          refresh_token_ciphertext: string
+          spotify_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token_ciphertext?: string
+          display_name?: string
+          expires_at?: string
+          product?: string
+          reconnect_required?: boolean
+          refresh_token_ciphertext?: string
+          spotify_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      spotify_oauth_states: {
+        Row: {
+          expires_at: string
+          redirect_uri: string
+          state: string
+          user_id: string
+          verifier_ciphertext: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at?: string
+          redirect_uri: string
+          state: string
+          user_id: string
+          verifier_ciphertext: string
+        }
+        Update: {
+          expires_at?: string
+          redirect_uri?: string
+          state?: string
+          user_id?: string
+          verifier_ciphertext?: string
+        }
+        Relationships: []
+      }
       system_configurations: {
         Row: {
           id: string

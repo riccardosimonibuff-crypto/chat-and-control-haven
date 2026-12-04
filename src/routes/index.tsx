@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { askGemini } from "@/lib/gemini.functions";
 import { loadGemini } from "@/lib/gemini-settings";
+import { SpotifyPlayer } from "@/components/SpotifyPlayer";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -213,6 +214,7 @@ function ChatPage() {
         <div className="flex min-h-0 flex-col gap-4">
           <Telemetry />
           <Accounts />
+          <SpotifyPlayer compact />
         </div>
       </div>
     </div>
