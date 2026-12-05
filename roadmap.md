@@ -1,14 +1,16 @@
 # Roadmap
 
-- [ ] Spotify: personal OAuth, encrypted tokens, Gemini music tools and dashboard player.
+- [x] Spotify: personal OAuth, encrypted tokens, Gemini music tools and dashboard player; 9 automated tests passed.
 - [ ] Spotify live consent and playback verification (needs the user's Spotify authorization and active Premium device).
 
 - [x] Sign-in, multi-account Google storage, merged calendar/email tools, voice + mute.
 - [x] Self-modification: per-user system_configurations read each chat turn + update_system_configuration tool.
 - [ ] End-to-end test of sign-in, Google linking, wakeword and voice in a real browser (needs user's mic/Google login).
 - [x] Telegram: private expiring pairing, encrypted delegated RLS session, shared Gemini tools/history, authenticated setup, deduplication and automated tests.
-- [ ] Telegram live end-to-end: bot and published webhook are active; awaiting the user's Avvia confirmation in Telegram and a real command/reply (pairing invites expire after 10 minutes).
+- [ ] Telegram live end-to-end: user's pairing is connected and 8 updates completed; verify a fresh command/reply with the user after this release.
 - [ ] Confirm a live Gemini response: signed-in chat persisted the diagnostic prompt but no answer arrived within the browser test window; provider response remains unverified (shared engine behavior preserved).
 
-- [ ] Fix Spotify published return, preserve existing Telegram pairing during authorization renewal, and verify shared tool access.
-- [ ] Publish only with website access restricted to the owner and project editors; verify Telegram webhook and Spotify return remain reachable.
+- [x] Fix Spotify published return (HTTP 200), preserve existing Telegram pairing during authorization renewal, and verify shared tool access (19 automated checks passed).
+- [x] Publish without broadening the existing private named-only audience; anonymous site access returns 401, and the unsigned Telegram webhook returns 401.
+- [ ] Add editor colleagues individually to the published site's Invite only audience (requires the owner to select recipients in Publish; editor permissions alone do not grant site access).
+- [ ] Verify Telegram renewal in the live UI (automated renewal checks passed; subsequent sandbox sign-in did not hydrate the app session).
