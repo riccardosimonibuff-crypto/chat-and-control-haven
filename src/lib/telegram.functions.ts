@@ -25,12 +25,21 @@ export const pairTelegram = createServerFn({ method: "POST" }).middleware([requi
     const bot = await telegramCall("getMe");
     if (typeof bot.username !== "string") throw new Error("Bot Telegram non disponibile.");
     const code = Array.from(crypto.getRandomValues(new Uint8Array(24)), (v) => v.toString(16).padStart(2, "0")).join("");
-    // The verified user may create only their own link; no implicit account assignment.
+    // Renew authorization without destroying a completed pairing.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: existing, error: lookupError } = await context.supabase.from("telegram_links").select("connected_at,chat_id").eq("user_id", context.userId).maybeSingle();
+    if (lookupError) throw new Error("Impossibile verificare il collegamento Telegram.");
+    const sessionCiphertext = await encryptToken(JSON.stringify({ access_token: data.accessToken, refresh_token: data.refreshToken }), key);
+    if (existing?.connected_at && existing.chat_id === process.env["TELEGRAM_CHAT_ID"]) {
+      const { error: renewed } = await supabaseAdmin.from("telegram_links").update({ session_ciphertext: sessionCiphertext }).eq("user_id", context.userId);
+      if (renewed) throw new Error("Impossibile rinnovare l’accesso Telegram.");
+      return { connected: true, url: null, needsPublish: false };
+    }
+    // An unpaired user still needs an expiring, one-time invitation.
     const { error: saved } = await supabaseAdmin.from("telegram_links").upsert({
       user_id: context.userId, chat_id: null, connected_at: null,
       pairing_hash: await hashPairingCode(code), pairing_expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
-      session_ciphertext: await encryptToken(JSON.stringify({ access_token: data.accessToken, refresh_token: data.refreshToken }), key),
+      session_ciphertext: sessionCiphertext,
     });
     if (saved) throw new Error("Impossibile preparare il collegamento Telegram.");
     const webhookUrl = "https://chat-and-control-haven.lovable.app/api/public/telegram/webhook";
@@ -41,5 +50,5 @@ export const pairTelegram = createServerFn({ method: "POST" }).middleware([requi
       url: webhookUrl, secret_token: await webhookSecret(connectorKey),
       allowed_updates: ["message"], max_connections: 1,
     });
-    return { url: `https://t.me/${bot.username}?start=${code}`, needsPublish };
+    return { connected: false, url: `https://t.me/${bot.username}?start=${code}`, needsPublish };
   });

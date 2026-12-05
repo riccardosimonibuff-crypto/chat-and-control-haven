@@ -71,6 +71,19 @@ describe("Spotify private OAuth and playback", () => {
     await expect(spotifyControl(context, { action: "play" })).rejects.toThrow("Premium");
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("renews an expired Spotify token and persists it without repeating consent", async () => {
+    const chain = query({ data: { product: "premium", expires_at: "2020-01-01T00:00:00Z", access_token_ciphertext: "old", refresh_token_ciphertext: "refresh", reconnect_required: false }, error: null });
+    mocks.from.mockReturnValue(chain);
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "renewed", expires_in: 3600 })))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ devices: [] })));
+    const result = await spotifyStatus(context);
+    expect(result.connected).toBe(true);
+    expect(result.error).toBeNull();
+    expect(chain["update"]).toHaveBeenCalledWith(expect.objectContaining({ access_token_ciphertext: "ciphertext", refresh_token_ciphertext: "refresh" }));
+    expect(chain["eq"]).toHaveBeenCalledWith("user_id", "user-a");
+    expect(fetch).toHaveBeenCalledWith("https://accounts.spotify.com/api/token", expect.objectContaining({ body: expect.any(URLSearchParams) }));
+  });
   it("never retries an ambiguous playback command", async () => {
     mocks.from.mockReturnValue(query({ data: { product: "premium", expires_at: new Date(Date.now() + 3600000).toISOString(), access_token_ciphertext: "cipher" } }));
     vi.mocked(fetch).mockRejectedValue(new Error("network timeout"));

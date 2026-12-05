@@ -34,7 +34,7 @@ export function TelegramConnection() {
       const { data } = await supabase.auth.getSession();
       if (!data.session) throw new Error("Acceda a V.E.G.A. prima di collegare Telegram.");
       const result = await pair({ data: { accessToken: data.session.access_token, refreshToken: data.session.refresh_token } });
-      setUrl(result.url); setConnected(false); setNeedsPublish(result.needsPublish);
+      setUrl(result.url); setConnected(result.connected); setNeedsPublish(result.needsPublish);
     } catch (e) { setError(e instanceof Error ? e.message : "Collegamento non riuscito."); }
     finally { setBusy(false); }
   }
@@ -51,7 +51,7 @@ export function TelegramConnection() {
       <span className="text-xs text-muted-foreground">{connected ? "COLLEGATO" : "NON COLLEGATO"}</span>
     </div>
     {!user ? <p className="text-xs text-muted-foreground">Acceda dalla Chat Principale per collegare il suo profilo.</p> : <div className="flex flex-wrap gap-2">
-      <Button disabled={busy} onClick={connect} size="sm"><Link2 />{connected ? "Ricollega Telegram" : busy ? "Attendere…" : "Collega Telegram"}</Button>
+      <Button disabled={busy} onClick={connect} size="sm"><Link2 />{busy ? "Attendere…" : connected ? "Rinnova accesso" : "Collega Telegram"}</Button>
       <Button disabled={busy} variant="outline" size="sm" onClick={refresh}><RefreshCw />Verifica</Button>
       {(connected || url) && <Button disabled={busy} variant="ghost" size="sm" onClick={unlink}><Unlink />{connected ? "Scollega" : "Annulla invito"}</Button>}
     </div>}
