@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { askGemini } from "@/lib/gemini.functions";
 import { loadGemini } from "@/lib/gemini-settings";
 import { SpotifyPlayer } from "@/components/SpotifyPlayer";
+import { GeminiLive } from "@/components/GeminiLive";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [

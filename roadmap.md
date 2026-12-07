@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Gemini Live: real-time voice calls with the existing V.E.G.A. personality, per-user memory and authorized tools, without changing typed chat or wakeword behavior.
+
 - [x] Spotify: personal OAuth, encrypted tokens, Gemini music tools and dashboard player; 9 automated tests passed.
 - [ ] Spotify live consent and playback verification (needs the user's Spotify authorization and active Premium device).
 
