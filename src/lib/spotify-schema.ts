@@ -1,6 +1,16 @@
 import { z } from "zod";
 
 export const SPOTIFY_CALLBACK = "https://chat-and-control-haven.lovable.app/api/public/spotify/return";
+export const SPOTIFY_PENDING_KEY = "vega.spotify.pending";
+
+export function spotifyReturnPath(input: { code?: string | null; state?: string | null; error?: string | null }) {
+  const hash = new URLSearchParams();
+  if (input.code) hash.set("spotify_code", input.code);
+  if (input.state) hash.set("spotify_state", input.state);
+  if (input.error) hash.set("spotify_error", input.error.slice(0, 200));
+  return `/rete#${hash.toString()}`;
+}
+
 export const SPOTIFY_SCOPES = ["user-read-private", "user-read-playback-state", "user-modify-playback-state", "playlist-read-private", "playlist-read-collaborative"];
 export const spotifyCommandSchema = z.object({
   action: z.enum(["play", "pause", "next", "previous", "transfer", "volume"]),

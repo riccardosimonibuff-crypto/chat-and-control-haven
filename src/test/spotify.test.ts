@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { webcrypto } from "node:crypto";
 import type { SpotifyContext } from "@/lib/spotify.server";
-import { playbackRequest, spotifyCommandSchema } from "@/lib/spotify-schema";
+import { playbackRequest, spotifyCommandSchema, spotifyReturnPath } from "@/lib/spotify-schema";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn(), encrypt: vi.fn(async () => "ciphertext"), decrypt: vi.fn(async () => "test-token") }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: mocks.from } }));
@@ -15,6 +15,13 @@ function query(result: unknown) {
   return chain;
 }
 describe("Spotify private OAuth and playback", () => {
+  it("returns to the same tab with the authorization code only in the URL fragment", () => {
+    const path = spotifyReturnPath({ code: "one-time-code", state: "one-time-state", error: null });
+    expect(path.startsWith("/rete#")).toBe(true);
+    expect(path).toContain("spotify_code=one-time-code");
+    expect(path).toContain("spotify_state=one-time-state");
+    expect(path.split("?")).toHaveLength(1);
+  });
   beforeEach(() => {
     vi.clearAllMocks(); vi.stubGlobal("crypto", webcrypto);
     vi.stubEnv("SPOTIFY_CLIENT_ID", "test-client"); vi.stubEnv("GOOGLE_TOKEN_ENCRYPTION_SECRET", "test-secret");

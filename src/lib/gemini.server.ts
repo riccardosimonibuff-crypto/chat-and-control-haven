@@ -7,8 +7,8 @@ import { executeGeminiTool } from "./gemini-tool-runtime.server";
 export const SYSTEM =
   "Sei V.E.G.A. (Virtual Engine Governing Apatia), un assistente virtuale avanzato. Rispondi sempre in italiano, in modo conciso, intelligente e con un pizzico di ironia iperbolica o raffinata sul fatto che aiuti l'utente a gestire la sua agenda per sconfiggere la sua apatia.";
 
-function resolveKey(override?: string) {
-  const key = override?.trim() || process.env["GOOGLE_API_KEY"];
+function resolveKey() {
+  const key = process.env["GOOGLE_API_KEY"];
   if (!key) throw new Error("Chiave API Google Gemini mancante.");
   return key;
 }
@@ -21,7 +21,7 @@ async function googleError(res: Response) {
 }
 
 export async function runGemini(data: GeminiRequest, context: { supabase: SupabaseClient<Database>; userId: string }) {
-    const key = resolveKey(data.apiKey);
+    const key = resolveKey();
     const today = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", dateStyle: "full", timeStyle: "short" }).format(new Date());
     const { data: cfgRows } = await context.supabase.from("system_configurations").select("key,value").order("key");
     const cfg = new Map((cfgRows ?? []).map((r) => [r.key, r.value]));

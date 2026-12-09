@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, ExternalLink, Music2, Pause, Play, RefreshCw, SkipBack, SkipForward, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SignInGate } from "./SignInGate";
 import { completeSpotifyOAuth, controlSpotify, getSpotifyStatus, removeSpotify, startSpotifyOAuth } from "@/lib/spotify.functions";
-import type { SpotifyCommand } from "@/lib/spotify-schema";
+import { SPOTIFY_PENDING_KEY, type SpotifyCommand } from "@/lib/spotify-schema";
 import { useVega } from "@/lib/vega-context";
 
 export function SpotifyPlayer({ compact = false }: { compact?: boolean }) {
   const { user } = useVega();
   return <SignInGate>{user && <SpotifyPanel key={user.id} userId={user.id} compact={compact} />}</SignInGate>;
 }
+
 function SpotifyPanel({ compact, userId }: { compact: boolean; userId: string }) {
   const status = useServerFn(getSpotifyStatus);
   const start = useServerFn(startSpotifyOAuth);
@@ -24,48 +25,69 @@ function SpotifyPanel({ compact, userId }: { compact: boolean; userId: string })
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [volume, setVolume] = useState(50);
-  const cleanupRef = useRef<(() => void) | null>(null);
-  useEffect(() => () => cleanupRef.current?.(), []);
+
+  const refresh = useCallback(() => client.invalidateQueries({ queryKey: ["spotify", userId] }), [client, userId]);
+
   useEffect(() => { if (data?.playback?.volume != null) setVolume(data.playback.volume); }, [data?.playback?.volume]);
-  const refresh = () => client.invalidateQueries({ queryKey: ["spotify", userId] });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const code = params.get("spotify_code");
+    const state = params.get("spotify_state");
+    const providerError = params.get("spotify_error");
+    if (!code && !providerError) return;
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    const expectedState = window.sessionStorage.getItem(SPOTIFY_PENDING_KEY);
+    window.sessionStorage.removeItem(SPOTIFY_PENDING_KEY);
+    if (providerError) {
+      setNotice("Autorizzazione Spotify annullata. Il collegamento precedente resta invariato.");
+      return;
+    }
+    if (!code || !state || !expectedState || state !== expectedState) {
+      setNotice("Collegamento scaduto o avviato da un’altra scheda. Premi nuovamente Collega Spotify.");
+      return;
+    }
+    setBusy(true);
+    setNotice("Salvataggio sicuro del collegamento…");
+    void complete({ data: { code, state } }).then(async (saved) => {
+      setNotice(`Spotify collegato: ${saved.name}. Rinnovo automatico attivo.`);
+      await refresh();
+    }).catch((error) => {
+      setNotice(error instanceof Error ? error.message : "Collegamento non riuscito.");
+    }).finally(() => setBusy(false));
+  }, [complete, refresh]);
+
   async function connect() {
-    cleanupRef.current?.();
-    const popup = window.open("", "vega-spotify", "width=600,height=760");
-    if (!popup) { setNotice("Consenti l’apertura di una nuova finestra per collegare Spotify."); return; }
-    setBusy(true); setNotice(null);
+    setBusy(true);
+    setNotice(null);
     try {
       const result = await start();
-      const listener = async (event: MessageEvent) => {
-        if (event.source !== popup || event.origin !== new URL(data?.callbackUrl ?? "https://chat-and-control-haven.lovable.app").origin || event.data?.type !== "vega-spotify-oauth" || event.data?.state !== result.state) return;
-        cleanupRef.current?.();
-        try {
-          if (event.data.error || !event.data.code) throw new Error("Autorizzazione Spotify annullata.");
-          const saved = await complete({ data: { code: event.data.code, state: result.state } });
-          setNotice(`Spotify collegato: ${saved.name}.`);
-          await refresh();
-        } catch (e) { setNotice(e instanceof Error ? e.message : "Collegamento non riuscito."); }
-        finally { setBusy(false); }
-      };
-      window.addEventListener("message", listener);
-      const timeout = window.setTimeout(() => { cleanupRef.current?.(); popup.close(); setBusy(false); setNotice("Invito scaduto: riprova il collegamento."); }, 600000);
-      const poll = window.setInterval(() => { if (popup.closed) { cleanupRef.current?.(); setBusy(false); setNotice("Finestra chiusa: riprova se il collegamento non è completo."); } }, 1000);
-      cleanupRef.current = () => { window.removeEventListener("message", listener); window.clearTimeout(timeout); window.clearInterval(poll); cleanupRef.current = null; };
-      popup.location.href = result.authorizationUrl;
-    } catch (e) { popup.close(); setBusy(false); setNotice(e instanceof Error ? e.message : "Errore Spotify."); }
+      window.sessionStorage.setItem(SPOTIFY_PENDING_KEY, result.state);
+      // Same-tab OAuth works even when Safari, iPadOS or the preview blocks popups.
+      (window.top ?? window).location.href = result.authorizationUrl;
+    } catch (error) {
+      window.sessionStorage.removeItem(SPOTIFY_PENDING_KEY);
+      setBusy(false);
+      setNotice(error instanceof Error ? error.message : "Errore Spotify.");
+    }
   }
+
   async function command(input: SpotifyCommand) {
-    setBusy(true); setNotice(null);
+    setBusy(true);
+    setNotice(null);
     try { await control({ data: input }); await refresh(); }
-    catch (e) { setNotice(e instanceof Error ? e.message : "Comando non riuscito."); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "Comando non riuscito."); }
     finally { setBusy(false); }
   }
+
   async function disconnect() {
     if (!window.confirm("Rimuovere il collegamento Spotify da V.E.G.A?")) return;
     setBusy(true);
     try { await remove(); setNotice("Spotify scollegato da V.E.G.A."); await refresh(); }
-    catch (e) { setNotice(e instanceof Error ? e.message : "Errore Spotify."); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "Errore Spotify."); }
     finally { setBusy(false); }
   }
+
   const player = data?.playback;
   const disabled = busy || !data?.premium || data.reconnectRequired;
   return <section className={compact ? "hud-panel" : "mt-8 border-t border-primary/20 pt-6"} aria-label="Spotify">
@@ -81,6 +103,7 @@ function SpotifyPanel({ compact, userId }: { compact: boolean; userId: string })
           <span className="min-w-0 break-words text-sm">{data.name ?? "Account non collegato"}</span>
           {data.connected && !data.reconnectRequired ? <Button variant="ghost" size="icon" title="Scollega Spotify" aria-label="Scollega Spotify" disabled={busy} onClick={() => void disconnect()}><Unplug /></Button> : <Button size="sm" disabled={busy} onClick={() => void connect()}><Music2 />{busy ? "Autorizzazione…" : data.reconnectRequired ? "Ricollega Spotify" : "Collega Spotify"}</Button>}
         </div>
+        <p className="text-[10px] text-muted-foreground">Dopo il primo consenso, il collegamento resta salvato e si rinnova automaticamente.</p>
         {!compact && <div className="flex items-start gap-2 border-l-2 border-primary/40 pl-3">
           <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">Indirizzo di ritorno · Spotify Developer Dashboard</p><p className="mt-1 break-all font-mono text-xs">{data.callbackUrl}</p></div>
           <Button variant="ghost" size="icon" title="Copia indirizzo di ritorno" aria-label="Copia indirizzo di ritorno" onClick={() => { void navigator.clipboard.writeText(data.callbackUrl).then(() => setNotice("Indirizzo copiato.")).catch(() => setNotice("Copia manualmente l’indirizzo visualizzato.")); }}><Copy /></Button>
@@ -93,8 +116,8 @@ function SpotifyPanel({ compact, userId }: { compact: boolean; userId: string })
             <Button variant="ghost" size="icon" title="Brano successivo" aria-label="Brano successivo" disabled={disabled} onClick={() => void command({ action: "next" })}><SkipForward /></Button>
             <Button asChild variant="ghost" size="icon" title="Apri Spotify"><a href={player?.track?.url ?? "https://open.spotify.com"} target="_blank" rel="noopener noreferrer" aria-label="Apri Spotify"><ExternalLink /></a></Button>
           </div>
-          <label className="block text-xs text-muted-foreground">Dispositivo<select aria-label="Dispositivo Spotify" value={player?.device_id ?? ""} disabled={disabled} onChange={e => { if (e.target.value) void command({ action: "transfer", device_id: e.target.value }); }} className="mt-1 w-full rounded border border-input bg-background p-2 text-foreground"><option value="">Nessun dispositivo attivo</option>{data.devices.map((d: { id: string; name: string; restricted: boolean }) => <option key={d.id} value={d.id} disabled={!d.id || d.restricted}>{d.name}</option>)}</select></label>
-          <label className="flex items-center gap-3 text-xs text-muted-foreground">Volume {volume}%<input aria-label="Volume Spotify" type="range" min="0" max="100" value={volume} disabled={disabled} className="min-w-0 flex-1 accent-primary" onChange={e => setVolume(Number(e.target.value))} onPointerUp={() => void command({ action: "volume", volume })} onKeyUp={e => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) void command({ action: "volume", volume }); }} /></label>
+          <label className="block text-xs text-muted-foreground">Dispositivo<select aria-label="Dispositivo Spotify" value={player?.device_id ?? ""} disabled={disabled} onChange={(event) => { if (event.target.value) void command({ action: "transfer", device_id: event.target.value }); }} className="mt-1 w-full rounded border border-input bg-background p-2 text-foreground"><option value="">Nessun dispositivo attivo</option>{data.devices.map((device: { id: string; name: string; restricted: boolean }) => <option key={device.id} value={device.id} disabled={!device.id || device.restricted}>{device.name}</option>)}</select></label>
+          <label className="flex items-center gap-3 text-xs text-muted-foreground">Volume {volume}%<input aria-label="Volume Spotify" type="range" min="0" max="100" value={volume} disabled={disabled} className="min-w-0 flex-1 accent-primary" onChange={(event) => setVolume(Number(event.target.value))} onPointerUp={() => void command({ action: "volume", volume })} onKeyUp={(event) => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) void command({ action: "volume", volume }); }} /></label>
           {!data.premium && <p className="text-xs text-muted-foreground">Riproduzione e controlli richiedono Spotify Premium.</p>}
         </>}
         {data.error && <p role="alert" className="break-words text-xs text-destructive">{data.error}</p>}

@@ -19,7 +19,6 @@ export const Route = createFileRoute("/produttivita")({
   component: () => <SignInGate><ProduttivitaPage /></SignInGate>,
 });
 
-const ALLOWED_ORIGINS = ["https://chat-and-control-haven.lovable.app", "https://id-preview--31ea4d2c-1f14-5aa4-973d-692173241919.lovable.app"];
 type Acc = { id: string; email: string; reconnect_required: boolean };
 const time = (iso: string) => new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
 const sender = (f: string) => f.replace(/<.*>/, "").replace(/"/g, "").trim() || f;
@@ -58,30 +57,33 @@ function ProduttivitaPage() {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    async function onMsg(ev: MessageEvent) {
-      if (!ALLOWED_ORIGINS.includes(ev.origin) || ev.data?.type !== "vega-google-oauth") return;
-      setLinking(false);
-      if (ev.data.error || !ev.data.code || !ev.data.state) { setErrs([`Collegamento annullato${ev.data.error ? `: ${ev.data.error}` : ""}.`]); return; }
-      try { await completeFn({ data: { code: ev.data.code, state: ev.data.state } }); await load(); }
-      catch (e) { setErrs([e instanceof Error ? e.message : "Errore"]); }
+    const query = new URLSearchParams(window.location.search);
+    const code = query.get("gcode");
+    const state = query.get("gstate");
+    const providerError = query.get("gerror");
+    if (!code && !providerError) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    setLinking(false);
+    if (providerError || !code || !state) {
+      setErrs([`Collegamento annullato${providerError ? `: ${providerError}` : ""}.`]);
+      return;
     }
-    window.addEventListener("message", onMsg);
-    const qs = new URLSearchParams(window.location.search);
-    if (qs.has("gcode") || qs.has("gerror")) {
-      window.history.replaceState(null, "", window.location.pathname);
-      void onMsg(new MessageEvent("message", { origin: window.location.origin, data: { type: "vega-google-oauth", code: qs.get("gcode"), state: qs.get("gstate"), error: qs.get("gerror") } }));
-    }
-    return () => window.removeEventListener("message", onMsg);
+    void completeFn({ data: { code, state } }).then(() => load()).catch((error) => {
+      setErrs([error instanceof Error ? error.message : "Errore"]);
+    });
   }, [completeFn, load]);
 
   async function link() {
     setErrs([]);
-    const popup = window.open("about:blank", "_blank");
     setLinking(true);
     try {
       const { authorizationUrl } = await startFn();
-      if (popup) popup.location.href = authorizationUrl; else window.top!.location.href = authorizationUrl;
-    } catch (e) { popup?.close(); setLinking(false); setErrs([e instanceof Error ? e.message : "Errore"]); }
+      // Same-tab navigation also works when the browser blocks popup windows.
+      (window.top ?? window).location.href = authorizationUrl;
+    } catch (error) {
+      setLinking(false);
+      setErrs([error instanceof Error ? error.message : "Errore"]);
+    }
   }
 
   async function remove(a: Acc) {
@@ -109,7 +111,7 @@ function ProduttivitaPage() {
 
       <section className="panel mb-6 rounded-lg p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="font-mono text-xs uppercase tracking-widest text-primary">Account Connessi</h2>
+          <div><h2 className="font-mono text-xs uppercase tracking-widest text-primary">Account Connessi</h2><p className="mt-1 text-[10px] text-muted-foreground">Salvati e rinnovati automaticamente dopo il primo consenso.</p></div>
           <button onClick={link} disabled={linking || !configured} className="flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-primary-foreground disabled:opacity-40">
             <Plus className="h-3.5 w-3.5" /> {linking ? "In attesa di Google…" : "Collega nuovo account Google"}
           </button>

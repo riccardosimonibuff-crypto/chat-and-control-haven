@@ -43,11 +43,14 @@ const liveToolInput = z.object({
   location: z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) }).nullable().optional(),
 });
 
+type LiveToolValue = null | boolean | number | string | LiveToolValue[] | { [key: string]: LiveToolValue };
+
 export const runGeminiLiveTool = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => liveToolInput.parse(d))
   .handler(async ({ data, context }) => {
     const { executeGeminiTool } = await import("./gemini-tool-runtime.server");
-    const response = await executeGeminiTool(data.name, data.args, { model: "gemini-3.5-flash", history: [], location: data.location }, context);
+    const raw = await executeGeminiTool(data.name, data.args, { model: "gemini-3.5-flash", history: [], location: data.location }, context);
+    const response = JSON.parse(JSON.stringify(raw ?? null)) as LiveToolValue;
     return { response };
   });

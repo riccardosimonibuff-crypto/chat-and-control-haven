@@ -43,7 +43,10 @@ export async function completeSpotify(context: SpotifyContext, input: { state: s
   if (!token.refresh_token || SPOTIFY_SCOPES.some(scope => !token.scope?.split(" ").includes(scope))) throw new Error("Spotify non ha concesso tutti i permessi richiesti. Riprova il collegamento.");
   const profile = await api(token.access_token, "/me") as { id: string; display_name?: string; product?: string };
   if (!profile.id) throw new Error("Account Spotify non verificato.");
-  const { error: saveError } = await store.from("spotify_accounts").upsert({ user_id: context.userId, spotify_id: profile.id, display_name: profile.display_name || profile.id, product: profile.product ?? "", access_token_ciphertext: await encryptToken(token.access_token, secret), refresh_token_ciphertext: await encryptToken(token.refresh_token, secret), expires_at: new Date(Date.now() + token.expires_in * 1000).toISOString(), reconnect_required: false, updated_at: new Date().toISOString() });
+  const existing = await account(context);
+  const refreshCiphertext = token.refresh_token ? await encryptToken(token.refresh_token, secret) : existing?.spotify_id === profile.id ? existing.refresh_token_ciphertext : null;
+  if (!refreshCiphertext) throw new Error("Spotify non ha concesso l’accesso continuativo. Riprova il consenso.");
+  const { error: saveError } = await store.from("spotify_accounts").upsert({ user_id: context.userId, spotify_id: profile.id, display_name: profile.display_name || profile.id, product: profile.product ?? "", access_token_ciphertext: await encryptToken(token.access_token, secret), refresh_token_ciphertext: refreshCiphertext, expires_at: new Date(Date.now() + token.expires_in * 1000).toISOString(), reconnect_required: false, updated_at: new Date().toISOString() });
   if (saveError) throw saveError;
   return { name: profile.display_name || profile.id };
 }

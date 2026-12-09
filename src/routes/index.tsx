@@ -85,8 +85,8 @@ function ChatPage() {
     try {
       const userMsg = await save("user", text, source);
       const history = [...messagesRef.current, userMsg].slice(-20).map(({ role, content }) => ({ role, content }));
-      const { apiKey, model } = loadGemini();
-      const res = await ask({ data: { apiKey: apiKey || undefined, model, history, location: locRef.current } });
+      const { model } = loadGemini();
+      const res = await ask({ data: { model, history, location: locRef.current } });
       if (!res.ok) throw new Error(res.error);
       speak(res.text);
       await save("assistant", res.text, source);
@@ -157,6 +157,7 @@ function ChatPage() {
           </div>
 
           <div className="border-t border-primary/20 px-4 pt-3 pb-4">
+            <GeminiLive onMessage={(message) => setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message])} />
             <div className="flex items-center justify-center gap-3">
               <Wave active={listening} />
               <button

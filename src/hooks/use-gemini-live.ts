@@ -57,6 +57,7 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
   const assistantTranscript = useRef("");
   const toolCalls = useRef(new Map<string, Promise<unknown>>());
   const stopping = useRef(false);
+  const stopRef = useRef<() => void>(() => undefined);
 
   const clearPlayback = useCallback(() => {
     for (const source of playbackSources.current) {
@@ -67,7 +68,7 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
   }, []);
 
   const release = useCallback(() => {
-    window.removeEventListener("pagehide", stop);
+    window.removeEventListener("pagehide", stopRef.current);
     microphone.current?.getTracks().forEach((track) => track.stop());
     microphone.current = null;
     try { captureSource.current?.disconnect(); } catch { /* already disconnected */ }
@@ -94,6 +95,7 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
     setToolActive(false);
     setStatus("closed");
   }, [release]);
+  stopRef.current = stop;
 
   useEffect(() => () => stop(), [stop]);
 
