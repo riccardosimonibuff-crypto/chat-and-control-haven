@@ -43,7 +43,9 @@ function SpotifyPanel({ compact, userId }: { compact: boolean; userId: string })
       setNotice("Autorizzazione Spotify annullata. Il collegamento precedente resta invariato.");
       return;
     }
-    if (!code || !state || !expectedState || state !== expectedState) {
+    // Preview and published app have different storage origins. Server-side
+    // one-time PKCE state remains authoritative when local storage is absent.
+    if (!code || !state || (expectedState !== null && state !== expectedState)) {
       setNotice("Collegamento scaduto o avviato da un’altra scheda. Premi nuovamente Collega Spotify.");
       return;
     }

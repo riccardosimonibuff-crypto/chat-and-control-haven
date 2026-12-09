@@ -215,7 +215,8 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
             const responses = await Promise.all(calls.map(async (call) => {
               const name = call.name ?? "";
               let operation: Promise<unknown>;
-              if (call.id && toolCalls.current.has(call.id)) operation = toolCalls.current.get(call.id)!;
+              const existing = call.id ? toolCalls.current.get(call.id) : undefined;
+              if (existing) operation = existing;
               else {
                 operation = executeTool({ data: { name, args: call.args ?? {}, location: null } }).then((result) => result.response).catch((e) => ({ error: e instanceof Error ? e.message : "Strumento non disponibile" }));
                 if (call.id) toolCalls.current.set(call.id, operation);

@@ -40,7 +40,7 @@ export async function completeSpotify(context: SpotifyContext, input: { state: s
   const { data: state, error } = await store.from("spotify_oauth_states").delete().eq("state", input.state).eq("user_id", context.userId).gt("expires_at", new Date().toISOString()).select().maybeSingle();
   if (error || !state) throw new Error("Autorizzazione scaduta o non valida. Riprova.");
   const token = await tokenRequest(new URLSearchParams({ client_id: clientId, grant_type: "authorization_code", code: input.code, redirect_uri: state.redirect_uri, code_verifier: await decryptToken(state.verifier_ciphertext, secret) }));
-  if (!token.refresh_token || SPOTIFY_SCOPES.some(scope => !token.scope?.split(" ").includes(scope))) throw new Error("Spotify non ha concesso tutti i permessi richiesti. Riprova il collegamento.");
+  if (SPOTIFY_SCOPES.some(scope => !token.scope?.split(" ").includes(scope))) throw new Error("Spotify non ha concesso tutti i permessi richiesti. Riprova il collegamento.");
   const profile = await api(token.access_token, "/me") as { id: string; display_name?: string; product?: string };
   if (!profile.id) throw new Error("Account Spotify non verificato.");
   const existing = await account(context);

@@ -20,3 +20,5 @@
 - Renewing a verified Telegram user's delegated session preserves their completed pairing; only explicit disconnect removes it, avoiding unnecessary repeat invitations.
 - Persist Telegram update IDs before running tools and checkpoint replies before delivery; never replay ambiguous tool execution on webhook retries.
 - Spotify uses per-user persisted one-time PKCE state and server-only encrypted tokens; verified web/Telegram contexts share the same music tools, with validated commands and no automatic playback retries to avoid duplicate actions.
+- Google and Spotify consent use same-tab returns; authenticated server functions atomically consume owner-scoped PKCE state, because popup availability and browser storage differ between preview and published origins.
+- Gemini credentials come only from server Secrets, never browser preferences or request overrides, to prevent credential exposure and duplicate connection configuration.

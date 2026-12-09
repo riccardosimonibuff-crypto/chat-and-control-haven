@@ -18,7 +18,14 @@ export function TelegramConnection() {
   const [error, setError] = useState<string | null>(null);
   async function refresh() {
     setError(null);
-    try { setConnected((await status()).connected); }
+    try {
+      const current = await status();
+      setConnected(current.connected);
+      if (current.connected) {
+        const { data } = await supabase.auth.getSession();
+        if (data.session) await pair({ data: { accessToken: data.session.access_token, refreshToken: data.session.refresh_token } });
+      }
+    }
     catch { setError("Impossibile verificare il collegamento Telegram."); }
   }
   useEffect(() => {
@@ -51,10 +58,11 @@ export function TelegramConnection() {
       <span className="text-xs text-muted-foreground">{connected ? "COLLEGATO" : "NON COLLEGATO"}</span>
     </div>
     {!user ? <p className="text-xs text-muted-foreground">Acceda dalla Chat Principale per collegare il suo profilo.</p> : <div className="flex flex-wrap gap-2">
-      <Button disabled={busy} onClick={connect} size="sm"><Link2 />{busy ? "Attendere…" : connected ? "Rinnova accesso" : "Collega Telegram"}</Button>
+      {!connected && <Button disabled={busy} onClick={connect} size="sm"><Link2 />{busy ? "Attendere…" : "Collega Telegram"}</Button>}
       <Button disabled={busy} variant="outline" size="sm" onClick={refresh}><RefreshCw />Verifica</Button>
       {(connected || url) && <Button disabled={busy} variant="ghost" size="sm" onClick={unlink}><Unlink />{connected ? "Scollega" : "Annulla invito"}</Button>}
     </div>}
+    {connected && <p className="mt-3 text-xs text-muted-foreground">Abbinamento salvato · accesso rinnovato automaticamente.</p>}
     {needsPublish && <p role="status" className="mt-4 text-xs text-muted-foreground">Pubblichi questa versione di V.E.G.A., poi prema nuovamente Collega Telegram per attivare la ricezione.</p>}
     {url && !connected && !needsPublish && <div className="mt-4 space-y-3">
       <Button asChild variant="outline"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />Apri bot Telegram</a></Button>

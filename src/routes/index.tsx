@@ -157,7 +157,6 @@ function ChatPage() {
           </div>
 
           <div className="border-t border-primary/20 px-4 pt-3 pb-4">
-            <GeminiLive onMessage={(message) => setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message])} />
             <div className="flex items-center justify-center gap-3">
               <Wave active={listening} />
               <button

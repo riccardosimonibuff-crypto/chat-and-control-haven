@@ -25,12 +25,14 @@ async function accessToken(acc: Account): Promise<string> {
   const db = await admin();
   if (!res.ok || !tok.access_token) {
     if (tok.error === "invalid_grant") await db.from("google_accounts").update({ reconnect_required: true }).eq("id", acc.id);
-    throw new Error(`${acc.email}: accesso scaduto, ricollega l'account.`);
+    throw new Error(tok.error === "invalid_grant" ? `${acc.email}: accesso revocato o scaduto, ricollega l'account.` : `${acc.email}: rinnovo temporaneamente non disponibile (${res.status}). Riprova più tardi.`);
   }
-  await db.from("google_accounts").update({
+  const { error: saveError } = await db.from("google_accounts").update({
     access_token_ciphertext: await encryptToken(tok.access_token, secret),
+    ...(tok.refresh_token ? { refresh_token_ciphertext: await encryptToken(tok.refresh_token, secret) } : {}),
     expires_at: new Date(Date.now() + Number(tok.expires_in ?? 3600) * 1000).toISOString(),
   }).eq("id", acc.id);
+  if (saveError) throw new Error(`${acc.email}: impossibile salvare il rinnovo dell’accesso.`);
   return tok.access_token;
 }
 
