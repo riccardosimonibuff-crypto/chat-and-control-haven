@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { GEMINI_MODELS, type GeminiRequest } from "./gemini-schema";
 import { geminiFunctionDeclarations } from "./gemini-tools";
+import { readMessageContent, withWebEvidence, WEB_SAFETY_INSTRUCTION, type WebEvidence } from "./web-content";
 import { executeGeminiTool } from "./gemini-tool-runtime.server";
 
 export const SYSTEM =
@@ -29,10 +30,11 @@ export async function runGemini(data: GeminiRequest, context: { supabase: Supaba
     const rules = [...cfg].filter(([k]) => k !== "system_prompt").map(([k, v]) => `- ${k}: ${v}`).join("\n");
     const contents: any[] = data.history.map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.content }],
+      parts: [{ text: readMessageContent(m.content).text }],
     }));
     const tools = [{ functionDeclarations: geminiFunctionDeclarations }];
 
+    const evidence: WebEvidence = { sources: [], searchSuggestions: [] };
     const t0 = Date.now();
     let tokens = 0;
     const log = (ok: boolean) => context.supabase.from("vega_telemetry").insert({ user_id: context.userId, model: data.model, latency_ms: Date.now() - t0, tokens, ok }).then(() => {});
@@ -48,7 +50,7 @@ export async function runGemini(data: GeminiRequest, context: { supabase: Supaba
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: `${basePrompt}\nData e ora attuali: ${today} (Europe/Rome). Usa gli strumenti quando l'utente chiede di agenda, impegni, email, meteo, notizie o note; puoi anche creare o modificare eventi, bozze email e note. Tono da maggiordomo digitale: frasi brevi, adatte a essere lette ad alta voce, niente markdown.${rules ? `\nRegole personalizzate dell'utente (hanno priorità):\n${rules}` : ""}` }] },
+            systemInstruction: { parts: [{ text: `${basePrompt}\nData e ora attuali: ${today} (Europe/Rome). Usa gli strumenti quando l'utente chiede di agenda, impegni, email, meteo, notizie o note; puoi anche creare o modificare eventi, bozze email e note. ${WEB_SAFETY_INSTRUCTION} Tono da maggiordomo digitale: frasi brevi, adatte a essere lette ad alta voce, niente markdown.${rules ? `\nRegole personalizzate dell'utente (hanno priorità):\n${rules}` : ""}` }] },
             contents,
             tools,
           }),
@@ -67,11 +69,16 @@ export async function runGemini(data: GeminiRequest, context: { supabase: Supaba
         const text = parts.map((p) => (p.thought ? "" : p.text ?? "")).join("").trim();
         await log(!!text);
         if (!text) return { ok: false as const, error: "Gemini non ha restituito alcuna risposta." };
-        return { ok: true as const, text };
+        return { ok: true as const, text: withWebEvidence(text, evidence) };
       }
       contents.push(content);
       const responses = await Promise.all(calls.map(async (p) => {
         const response = await executeGeminiTool(p.functionCall.name, p.functionCall.args, data, context);
+        if ((p.functionCall.name === "search_web" || p.functionCall.name === "read_webpage") && response && typeof response === "object") {
+          const web = response as Partial<WebEvidence>;
+          for (const source of web.sources ?? []) if (!evidence.sources.some((item) => item.url === source.url) && evidence.sources.length < 30) evidence.sources.push(source);
+          for (const html of web.searchSuggestions ?? []) if (!evidence.searchSuggestions.includes(html) && evidence.searchSuggestions.length < 10) evidence.searchSuggestions.push(html);
+        }
         return { functionResponse: { name: p.functionCall.name, response } };
       }));
       contents.push({ role: "user", parts: responses });

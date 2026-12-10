@@ -10,6 +10,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { askGemini } from "@/lib/gemini.functions";
 import { loadGemini } from "@/lib/gemini-settings";
 import { SpotifyPlayer } from "@/components/SpotifyPlayer";
+import { ChatMessageContent } from "@/components/ChatMessageContent";
+import { readMessageContent } from "@/lib/web-content";
 import { GeminiLive } from "@/components/GeminiLive";
 
 export const Route = createFileRoute("/")({
@@ -89,7 +91,7 @@ function ChatPage() {
       const { model } = loadGemini();
       const res = await ask({ data: { model, history, location: locRef.current } });
       if (!res.ok) throw new Error(res.error);
-      speak(res.text);
+      speak(readMessageContent(res.text).text);
       await save("assistant", res.text, source);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -149,7 +151,7 @@ function ChatPage() {
                   <span className="font-semibold text-primary">{m.role === "user" ? "Tu" : "V.E.G.A."}</span>
                   <span className="font-mono text-[10px] text-muted-foreground">{time(m.created_at)}</span>
                 </div>
-                <p className="mt-1 whitespace-pre-wrap text-base leading-snug">{m.content}</p>
+                <ChatMessageContent content={m.content} />
               </div>
             ))}
             {thinking && <p className="animate-pulse font-mono text-xs text-primary">▍ V.E.G.A sta elaborando…</p>}

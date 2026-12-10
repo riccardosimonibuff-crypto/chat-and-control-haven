@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Web navigation: public web search and page reading across chat, Live and Telegram, with cited sources and no private-account access.
+
 - [x] Apply voice plan: faster natural speech, mounted Gemini Live, isolated microphone modes, automated checks and browser verification.
 
 - [ ] Persistent connections: complete same-tab Spotify linking without popup blockers, preserve encrypted automatic renewal, keep Google/Telegram/Gemini connections saved, and verify the return flow.

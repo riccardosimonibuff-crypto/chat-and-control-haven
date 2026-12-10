@@ -25,3 +25,6 @@
 
 - Keep Gemini Live explicitly opted-in for cloud audio, exclusive with native wakeword/typed submission, and governed by the root output-mute preference; this prevents duplicate requests and silent audio uploads.
 - Segment standard speech into short sequential chunks with one lookahead and pitch-preserving playback; this reduces first-audio latency without parallel speech or uncontrolled generation.
+
+- Public web retrieval uses Gemini native search/URL context through the shared authenticated tool boundary; never fetch arbitrary URLs directly or forward user cookies, which avoids private-network access and session leakage.
+- Treat web results as untrusted read-only evidence; persist source metadata in a versioned message envelope, strip it from model history and speech, and isolate provider search suggestions in a script-free sandbox.

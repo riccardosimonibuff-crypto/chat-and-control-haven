@@ -10,6 +10,11 @@ export async function executeGeminiTool(name: string, rawArgs: unknown, data: Ge
   try {
     const a: any = rawArgs ?? {};
     const db = context.supabase;
+    if (name === "search_web" || name === "read_webpage") {
+      const key = process.env["GOOGLE_API_KEY"];
+      if (!key) return { error: "Chiave Gemini non disponibile per la navigazione web." };
+      return await (await import("./web.server")).retrieveWeb(name, rawArgs, data.model, key);
+    }
     if (name === "spotify_status") return await (await import("./spotify.server")).spotifyStatus(context);
     if (name === "spotify_playlists") return await (await import("./spotify.server")).spotifyPlaylists(context);
     if (name === "spotify_search") return await (await import("./spotify.server")).spotifySearch(context, z.string().trim().min(1).max(300).parse(a.query));
