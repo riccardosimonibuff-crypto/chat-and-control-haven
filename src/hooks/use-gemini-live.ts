@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { createGeminiLiveSession, runGeminiLiveTool } from "@/lib/gemini-live.functions";
+import { pcm16FromFloat32 } from "@/lib/voice-audio";
 import type { GeminiLiveSetup } from "@/lib/gemini-live";
 
 export type GeminiLiveStatus = "idle" | "connecting" | "connected" | "closed";
@@ -24,16 +25,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function pcm16FromFloat32(input: Float32Array): Uint8Array {
-  const output = new Int16Array(input.length);
-  for (let i = 0; i < input.length; i++) {
-    const sample = Math.max(-1, Math.min(1, input[i] ?? 0));
-    output[i] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
-  }
-  return new Uint8Array(output.buffer);
-}
-
-export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void | Promise<void> }) {
+export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void | Promise<void>; outputMuted?: boolean; location?: { lat: number; lon: number } | null }) {
   const createSession = useServerFn(createGeminiLiveSession);
   const executeTool = useServerFn(runGeminiLiveTool);
   const [status, setStatus] = useState<GeminiLiveStatus>("idle");
@@ -101,7 +93,7 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
 
   const playAudio = useCallback((encoded: string) => {
     const context = playbackContext.current;
-    if (!context || stopping.current) return;
+    if (!context || stopping.current || latest.current.outputMuted) return;
     const binary = atob(encoded);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -123,6 +115,8 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
       source.disconnect();
     };
   }, []);
+
+  useEffect(() => { if (options.outputMuted) clearPlayback(); }, [options.outputMuted, clearPlayback]);
 
   const completeTurn = useCallback(() => {
     const turn = { user: userTranscript.current.trim(), assistant: assistantTranscript.current.trim() };
@@ -173,10 +167,11 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
           const raw = typeof event.data === "string" ? event.data : event.data instanceof Blob ? await event.data.text() : new TextDecoder().decode(event.data);
           const message = JSON.parse(raw) as LiveMessage;
           if (message.error?.message) {
+            stop();
             setError(message.error.message);
             return;
           }
-          if (message.setupComplete) {
+          if (message.setupComplete && !captureNode.current) {
             const source = capture.createMediaStreamSource(stream);
             const node = new AudioWorkletNode(capture, "vega-capture");
             const gain = capture.createGain();
@@ -189,7 +184,7 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
             silentGain.current = gain;
             node.port.onmessage = ({ data }) => {
               if (id !== sequence.current || stopping.current || ws.readyState !== WebSocket.OPEN) return;
-              const pcm = pcm16FromFloat32(new Float32Array(data as ArrayBuffer));
+              const pcm = pcm16FromFloat32(new Float32Array(data as ArrayBuffer), capture.sampleRate);
               ws.send(JSON.stringify({ realtimeInput: { audio: { data: bytesToBase64(pcm), mimeType: "audio/pcm;rate=16000" } } }));
             };
             setStatus("connected");
@@ -218,14 +213,14 @@ export function useGeminiLive(options: { onTurn: (turn: GeminiLiveTurn) => void 
               const existing = call.id ? toolCalls.current.get(call.id) : undefined;
               if (existing) operation = existing;
               else {
-                operation = executeTool({ data: { name, args: call.args ?? {}, location: null } }).then((result) => result.response).catch((e) => ({ error: e instanceof Error ? e.message : "Strumento non disponibile" }));
+                operation = executeTool({ data: { name, args: call.args ?? {}, location: latest.current.location ?? null } }).then((result) => result.response).catch((e) => ({ error: e instanceof Error ? e.message : "Strumento non disponibile" }));
                 if (call.id) toolCalls.current.set(call.id, operation);
               }
               const result = await operation;
               return { ...(call.id ? { id: call.id } : {}), name, response: result && typeof result === "object" ? result : { result } };
             }));
             if (id === sequence.current && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
-            setToolActive(false);
+            if (id === sequence.current) setToolActive(false);
           }
           if (content?.turnComplete) completeTurn();
         })().catch(() => {

@@ -22,3 +22,6 @@
 - Spotify uses per-user persisted one-time PKCE state and server-only encrypted tokens; verified web/Telegram contexts share the same music tools, with validated commands and no automatic playback retries to avoid duplicate actions.
 - Google and Spotify consent use same-tab returns; authenticated server functions atomically consume owner-scoped PKCE state, because popup availability and browser storage differ between preview and published origins.
 - Gemini credentials come only from server Secrets, never browser preferences or request overrides, to prevent credential exposure and duplicate connection configuration.
+
+- Keep Gemini Live explicitly opted-in for cloud audio, exclusive with native wakeword/typed submission, and governed by the root output-mute preference; this prevents duplicate requests and silent audio uploads.
+- Segment standard speech into short sequential chunks with one lookahead and pitch-preserving playback; this reduces first-audio latency without parallel speech or uncontrolled generation.

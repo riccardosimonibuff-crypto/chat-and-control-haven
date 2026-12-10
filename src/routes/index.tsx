@@ -35,7 +35,8 @@ function ChatPage() {
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const ask = useServerFn(askGemini);
-  const { speak, speaking } = useVega();
+  const [liveActive, setLiveActive] = useState(false);
+  const { speak, speaking, stopSpeaking } = useVega();
   const messagesRef = useRef<Msg[]>([]);
   messagesRef.current = messages;
   const busyRef = useRef(false);
@@ -43,7 +44,7 @@ function ChatPage() {
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition((p) => { locRef.current = { lat: p.coords.latitude, lon: p.coords.longitude }; }, () => {}, { maximumAge: 600000 });
   }, []);
-  const voice = useWakeListener((cmd) => { void submit(cmd, "voice"); }, speaking || thinking);
+  const voice = useWakeListener((cmd) => { void submit(cmd, "voice"); }, speaking || thinking || liveActive);
 
   useEffect(() => {
     let active = true;
@@ -78,7 +79,7 @@ function ChatPage() {
 
   // Typed and wakeword commands share this single persistence/send path.
   async function submit(text: string, source: "typed" | "voice") {
-    if (busyRef.current) return;
+    if (busyRef.current || liveActive) return;
     busyRef.current = true;
     setError(null);
     setThinking(true);
@@ -114,7 +115,7 @@ function ChatPage() {
   const time = (iso: string) => new Date(iso).toLocaleTimeString("it-IT");
 
   return (
-    <div className="hud-bg flex min-h-screen flex-col gap-4 p-4 xl:h-screen">
+    <div className="hud-bg flex min-h-screen overflow-x-clip flex-col gap-4 p-4 xl:h-screen">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <svg viewBox="0 0 60 40" className="h-9 w-12 text-primary drop-shadow-[0_0_6px_var(--glow)]" aria-hidden>
@@ -135,7 +136,7 @@ function ChatPage() {
 
       <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
         {/* CHAT */}
-        <section className="hud-panel flex min-h-[520px] flex-col xl:min-h-0">
+        <section className="hud-panel flex min-w-0 min-h-[520px] flex-col xl:min-h-0">
           <PanelTitle icon={<MessageSquare className="h-5 w-5" />}>CHAT INTERFACE</PanelTitle>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
             {loading && <p className="font-mono text-xs text-muted-foreground">Caricamento memoria…</p>}
@@ -156,12 +157,19 @@ function ChatPage() {
             <div ref={endRef} />
           </div>
 
+          <GeminiLive
+            disabled={thinking || speaking}
+            location={locRef.current}
+            onActiveChange={setLiveActive}
+            onMessage={(message) => setMessages((previous) => previous.some((item) => item.id === message.id) ? previous : [...previous, message])}
+          />
           <div className="border-t border-primary/20 px-4 pt-3 pb-4">
             <div className="flex items-center justify-center gap-3">
               <Wave active={listening} />
               <button
                 type="button"
-                onClick={() => (voice.state === "off" || voice.state === "unsupported" || voice.state === "error" ? voice.start() : voice.stop())}
+                disabled={liveActive || voice.state === "preparing"}
+                onClick={() => { stopSpeaking(); return (voice.state === "off" || voice.state === "unsupported" || voice.state === "error" ? voice.start() : voice.stop()); }}
                 aria-label={listening ? "Disattiva ascolto" : "Attiva ascolto"}
                 aria-pressed={listening || voice.state === "paused"}
                 className={`relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 ${listening ? "border-primary text-primary glow" : "border-primary/40 text-primary/70 hover:border-primary"}`}
@@ -172,7 +180,7 @@ function ChatPage() {
               <Wave active={listening} />
             </div>
             <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-widest text-primary/80">
-              {voice.message ?? (listening ? "Awaiting vocal command… listening for 'Vega'" : voice.state === "paused" ? "Ascolto in pausa mentre V.E.G.A parla" : voice.state === "preparing" ? "Preparazione microfono…" : "Microfono spento")}
+              {liveActive ? "Conversazione Live attiva · wakeword in pausa" : voice.message ?? (listening ? "Awaiting vocal command… listening for 'Vega'" : voice.state === "paused" ? "Ascolto in pausa mentre V.E.G.A parla" : voice.state === "preparing" ? "Preparazione microfono…" : "Microfono spento")}
             </p>
             <form onSubmit={(e) => { e.preventDefault(); send(); }} className="hud-chip mt-3 flex items-end gap-2 p-1.5">
               <textarea
@@ -182,9 +190,9 @@ function ChatPage() {
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
                 rows={1}
                 placeholder="Scrivi un comando per V.E.G.A…"
-                className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 font-mono text-sm outline-none placeholder:text-muted-foreground"
+                className="max-h-32 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 font-mono text-sm outline-none placeholder:text-muted-foreground"
               />
-              <button type="submit" disabled={!input.trim() || thinking} aria-label="Invia" className="flex h-8 w-8 items-center justify-center rounded bg-primary text-primary-foreground disabled:opacity-40">
+              <button type="submit" disabled={!input.trim() || thinking || liveActive} aria-label="Invia" className="flex h-8 w-8 items-center justify-center rounded bg-primary text-primary-foreground disabled:opacity-40">
                 <Send className="h-4 w-4" />
               </button>
             </form>

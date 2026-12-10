@@ -12,7 +12,7 @@ export const synthesizeVoice = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const audio = await generateSpeech({
       model: "google/gemini-3.1-flash-tts-preview",
-      contents: [{ role: "user", parts: [{ text: `Leggi in italiano con voce maschile calma, elegante e distaccata da maggiordomo digitale: ${data.text}` }] }],
+      contents: [{ role: "user", parts: [{ text: `Leggi in italiano con voce maschile naturale, fluida e sicura da assistente personale. Ritmo vivace, pause brevi, senza enfasi teatrale né cadenza robotica: ${data.text}` }] }],
       generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } } },
     });
     const buf = new Uint8Array(await (await audio.blob()).arrayBuffer());

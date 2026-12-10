@@ -1,7 +1,10 @@
 # Roadmap
 
+- [x] Apply voice plan: faster natural speech, mounted Gemini Live, isolated microphone modes, automated checks and browser verification.
+
 - [ ] Persistent connections: complete same-tab Spotify linking without popup blockers, preserve encrypted automatic renewal, keep Google/Telegram/Gemini connections saved, and verify the return flow.
-- [ ] Gemini Live: real-time voice calls with the existing V.E.G.A. personality, per-user memory and authorized tools, without changing typed chat or wakeword behavior.
+- [x] Gemini Live: mounted opt-in real-time voice with per-user memory, authorized shared tools, transcript persistence and root mute; authenticated browser received a real Google greeting.
+- [ ] Human voice acceptance: verify microphone commands, interruptions and perceived speech quality on the user’s devices (requires the user’s real microphone).
 
 - [x] Spotify: personal OAuth, encrypted tokens, Gemini music tools and dashboard player; 9 automated tests passed.
 - [ ] Spotify live consent and playback verification (needs the user's Spotify authorization and active Premium device).

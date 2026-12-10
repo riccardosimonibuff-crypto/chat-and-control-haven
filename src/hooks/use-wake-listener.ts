@@ -9,6 +9,8 @@ export function useWakeListener(onCommand: (cmd: string) => void, paused: boolea
   const [message, setMessage] = useState<string | null>(null);
   const recRef = useRef<any>(null);
   const wantRef = useRef(false);
+  const generation = useRef(0);
+  const restart = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pausedRef = useRef(paused);
   const cmdRef = useRef(onCommand);
   cmdRef.current = onCommand;
@@ -27,20 +29,25 @@ export function useWakeListener(onCommand: (cmd: string) => void, paused: boolea
     else { setState("listening"); startRec(); }
   }, [paused, startRec]);
 
-  useEffect(() => () => { wantRef.current = false; try { recRef.current?.abort(); } catch { /* noop */ } }, []);
+  useEffect(() => () => { generation.current++; if (restart.current) clearTimeout(restart.current); wantRef.current = false; try { recRef.current?.abort(); } catch { /* noop */ } }, []);
 
   const stop = useCallback(() => {
+    generation.current++;
+    if (restart.current) clearTimeout(restart.current);
     wantRef.current = false;
     try { recRef.current?.abort(); } catch { /* noop */ }
     setState("off");
   }, []);
 
   const start = useCallback(async () => {
+    const id = ++generation.current;
+    wantRef.current = false;
+    try { recRef.current?.abort(); } catch { /* already stopped */ }
     setMessage(null);
     const SR = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
     if (!SR || typeof SR.available !== "function") {
       setState("unsupported");
-      setMessage("Questo browser non offre il riconoscimento vocale locale. Usi Chrome aggiornato su desktop.");
+      setMessage("Ascolto locale non disponibile in questo browser. Puoi usare Gemini Live autorizzando l’invio audio a Google.");
       return;
     }
     setState("preparing");
@@ -51,6 +58,7 @@ export function useWakeListener(onCommand: (cmd: string) => void, paused: boolea
       const ok = await SR.install?.(opts).catch(() => false);
       status = ok ? await SR.available(opts).catch(() => "unavailable") : "unavailable";
     }
+    if (id !== generation.current) return;
     if (!localRecognitionReady(status)) {
       setState("unsupported");
       setMessage("Riconoscimento italiano on-device non disponibile: per riservatezza resto in silenzio.");
@@ -63,7 +71,7 @@ export function useWakeListener(onCommand: (cmd: string) => void, paused: boolea
     rec.interimResults = false;
     rec.onresult = (ev: any) => {
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        if (!ev.results[i].isFinal) continue;
+        if (!wantRef.current || pausedRef.current || id !== generation.current || !ev.results[i].isFinal) continue;
         const cmd = extractWakeCommand(ev.results[i][0].transcript);
         if (cmd) cmdRef.current(cmd);
       }
@@ -75,7 +83,7 @@ export function useWakeListener(onCommand: (cmd: string) => void, paused: boolea
         setMessage(e.error === "not-allowed" ? "Accesso al microfono negato." : "Riconoscimento locale non consentito.");
       }
     };
-    rec.onend = () => { if (wantRef.current && !pausedRef.current) setTimeout(startRec, 250); };
+    rec.onend = () => { if (wantRef.current && !pausedRef.current) restart.current = setTimeout(() => { if (id === generation.current) startRec(); }, 250); };
     recRef.current = rec;
     wantRef.current = true;
     setMessage(null);

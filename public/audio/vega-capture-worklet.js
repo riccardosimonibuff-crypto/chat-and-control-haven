@@ -1,7 +1,7 @@
 class VegaCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.buffer = new Float32Array(2048);
+    this.buffer = new Float32Array(1024);
     this.offset = 0;
   }
 
